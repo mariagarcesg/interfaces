@@ -133,10 +133,7 @@ export default function CardStackSection() {
               <div
                 key={card.name}
                 data-card
-                className={`absolute bottom-0 left-0 flex h-[300px] w-[220px] flex-col justify-between rounded-2xl border-2 border-white/70 p-4 shadow-xl shadow-text/25 select-none sm:h-[360px] sm:w-[260px] sm:p-5 ${
-                  card.light ? 'text-text' : 'text-white'
-                }`}
-                style={{ background: card.bg }}
+                className={`absolute bottom-0 left-0 flex h-[300px] w-[220px] flex-col justify-between rounded-2xl border-2 border-white/70 p-4 shadow-xl shadow-text/25 select-none sm:h-[360px] sm:w-[260px] sm:p-5 ${card.color}`}
               >
                 <div className="flex items-center justify-between font-mono text-xs opacity-80">
                   <span>{card.paradigm}</span>

@@ -75,7 +75,7 @@ export default function HeroSection() {
               Entiende los lenguajes,
               <br />
               domina el{' '}
-              <span className="bg-[linear-gradient(transparent_60%,var(--color-highlight)_60%)] px-1 italic">
+              <span className="bg-[linear-gradient(transparent_60%,var(--color-highlight)_60%)] px-1 italic dark:rounded-md dark:bg-highlight dark:bg-none dark:text-on-highlight">
                 código
               </span>
             </h1>

@@ -10,6 +10,22 @@
       href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=Inter:wght@400;500;600;700&display=swap"
       rel="stylesheet"
     />
+    <script>
+      // Aplica el tema y la paleta guardados antes de pintar, para evitar destellos.
+      try {
+        var t = localStorage.getItem('theme')
+        if (t === 'dark' || (!t && matchMedia('(prefers-color-scheme: dark)').matches))
+          document.documentElement.dataset.theme = 'dark'
+        // Paleta aplicada por el profesor (copia local; la app la actualiza desde el backend).
+        var css = localStorage.getItem('palette-css')
+        if (css) {
+          var s = document.createElement('style')
+          s.id = 'palette-theme'
+          s.textContent = css
+          document.head.appendChild(s)
+        }
+      } catch (e) {}
+    </script>
     <title>Lenguajes de Programación</title>
   </head>
   <body>

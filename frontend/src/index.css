@@ -1,9 +1,16 @@
 @import 'tailwindcss';
 
+/* Variante dark: modo oscuro activado con <html data-theme="dark">. */
+@custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
+
 /*
   Tokens de diseño. Toda la UI usa estas clases (bg-primary, text-muted, font-heading...)
   en lugar de colores fijos de Tailwind. Más adelante, la personalización del profesor
   solo tendrá que sobrescribir estas variables CSS.
+
+  La paleta que el profesor aplica desde Configuración → Colores las sobrescribe
+  (src/theme/theme.ts). Si cambias la paleta base, actualiza también DEFAULT_COLORS
+  en src/pages/settings/palettes.ts.
 */
 @theme {
   /* Paleta de la materia */
@@ -16,6 +23,10 @@
   --color-secondary: #50d1fd; /* celeste */
   --color-accent: #51fcc9; /* menta */
   --color-highlight: #fccf51; /* amarillo */
+  /* Texto legible sobre cada color de acento */
+  --color-on-secondary: #08171c;
+  --color-on-accent: #08171c;
+  --color-on-highlight: #08171c;
 
   --color-surface: #f7fbfc;
   --color-text: #08171c;
@@ -23,14 +34,77 @@
   --color-border: #cfe1e7;
   --color-danger: #b42318;
   --color-danger-soft: #fef3f2;
+  /* Fondo de chips/insignias "invertidas" (oscuras en modo claro, claras en modo oscuro). */
+  --color-inverse: #08171c;
+  --color-on-inverse: #ffffff;
+  /* Tinta fija: texto sobre colores de la paleta que no cambian con el tema (tarjetas, resaltados). */
+  --color-ink: #08171c;
 
   --font-heading: 'DM Serif Display', Georgia, serif;
   --font-body: 'Inter', ui-sans-serif, system-ui, 'Segoe UI', sans-serif;
+
+  --animate-fade-in: fade-in 150ms ease-out;
+  /* Aviso visible 3 s que se desvanece al final (al terminar, el componente lo quita). */
+  --animate-notice: notice 3s ease-in forwards;
+  @keyframes notice {
+    0%,
+    85% {
+      opacity: 1;
+    }
+    100% {
+      opacity: 0;
+    }
+  }
+  @keyframes fade-in {
+    from {
+      opacity: 0;
+      transform: scale(0.98);
+    }
+  }
+}
+
+/*
+  Modo oscuro: misma paleta de la materia (naranja, celeste, menta, amarillo) sobre
+  versiones profundas del azul pizarra. Se activa con <html data-theme="dark">.
+*/
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  /* Toda la paleta se adapta: fondos profundos y acentos atenuados.
+     Valores = buildTheme(paleta original, 'dark') de src/theme/theme.ts. */
+  --color-background: #172b31;
+  --color-surface: #102127;
+  --color-text: #f0f5f6;
+  --color-muted: #8e9a9d;
+  --color-border: #324146;
+
+  --color-primary: #c38949;
+  --color-primary-hover: #ce9e6a;
+  --color-on-primary: #08171c;
+  --color-primary-ink: #c38949;
+  --color-primary-soft: #3d3b30;
+  --color-secondary: #42a8ca;
+  --color-on-secondary: #08171c;
+  --color-accent: #43c8a3;
+  --color-on-accent: #08171c;
+  --color-highlight: #c3a649;
+  --color-on-highlight: #08171c;
+
+  --color-inverse: #f0f5f6;
+  --color-on-inverse: #08171c;
+  --color-danger: #f04438;
+  --color-danger-soft: #3a1714;
+  --color-ink: #08171c;
 }
 
 @layer base {
   html {
     scroll-behavior: smooth;
+  }
+  html,
+  body {
+    transition:
+      background-color 200ms ease,
+      color 200ms ease;
   }
   body {
     @apply bg-background font-body text-text antialiased;

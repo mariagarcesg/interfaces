@@ -4,6 +4,7 @@ import { Icon } from './icons'
 
 // Nombre provisional de la materia; luego vendrá de la configuración del profesor.
 export const SUBJECT_NAME = 'Lenguajes de Programación'
+export const TEACHER_NAME = 'María García'
 
 export default function Logo({ to = '/', light = false }: { to?: string; light?: boolean }) {
   return (

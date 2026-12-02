@@ -1,6 +1,7 @@
 package server
 
 import (
+	"log"
 	"net/http"
 
 	"github.com/gin-gonic/gin"
@@ -8,6 +9,7 @@ import (
 
 	"interfaces/backend/internal/auth"
 	"interfaces/backend/internal/config"
+	"interfaces/backend/internal/palettes"
 	"interfaces/backend/internal/users"
 )
 
@@ -18,6 +20,7 @@ func NewRouter(cfg *config.Config, pool *pgxpool.Pool) *gin.Engine {
 	userRepo := users.NewRepository(pool)
 	tokens := auth.NewTokenService(cfg.JWTSecret, cfg.JWTTTL)
 	authHandler := auth.NewHandler(userRepo, tokens, cfg.CookieSecure)
+	paletteHandler := palettes.NewHandler(palettes.NewRepository(pool))
 
 	api := r.Group("/api")
 
@@ -35,10 +38,25 @@ func NewRouter(cfg *config.Config, pool *pgxpool.Pool) *gin.Engine {
 	authGroup.POST("/logout", authHandler.Logout)
 	authGroup.GET("/me", auth.RequireAuth(tokens), authHandler.Me)
 
+	// Paleta de colores que usa el sitio (pública: la necesitan todos los visitantes).
+	api.GET("/theme", paletteHandler.Active)
+
 	// Rutas protegidas por rol: aquí se irán agregando evaluaciones, etc.
 	protected := api.Group("", auth.RequireAuth(tokens))
-	teacher := protected.Group("/teacher", auth.RequireRole(users.RoleTeacher))
+	// Mientras el login esté desactivado (LOGIN_REQUIRED != true), el panel del profesor queda abierto.
+	var teacher *gin.RouterGroup
+	if cfg.LoginRequired {
+		teacher = protected.Group("/teacher", auth.RequireRole(users.RoleTeacher))
+	} else {
+		log.Println("AVISO: LOGIN_REQUIRED no está activo; las rutas del profesor no piden sesión")
+		teacher = api.Group("/teacher")
+	}
 	teacher.GET("/ping", func(c *gin.Context) { c.JSON(http.StatusOK, gin.H{"message": "hola profesor"}) })
+	teacher.GET("/palettes", paletteHandler.List)
+	teacher.PUT("/palettes", paletteHandler.Save)
+	teacher.DELETE("/palettes/:id", paletteHandler.Delete)
+	teacher.POST("/palettes/:id/activate", paletteHandler.Activate)
+	teacher.DELETE("/theme", paletteHandler.Deactivate)
 	student := protected.Group("/student", auth.RequireRole(users.RoleStudent))
 	student.GET("/ping", func(c *gin.Context) { c.JSON(http.StatusOK, gin.H{"message": "hola estudiante"}) })
 

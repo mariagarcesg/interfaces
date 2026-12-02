@@ -1,4 +1,4 @@
-import type { ButtonHTMLAttributes } from 'react'
+import type { ButtonHTMLAttributes, Ref } from 'react'
 
 type Variant = 'primary' | 'outline' | 'ghost'
 
@@ -11,6 +11,7 @@ const variants: Record<Variant, string> = {
 interface Props extends ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: Variant
   loading?: boolean
+  ref?: Ref<HTMLButtonElement>
 }
 
 export default function Button({ variant = 'primary', loading, disabled, className = '', children, ...rest }: Props) {

@@ -9,6 +9,8 @@ services:
       DATABASE_URL: ${DATABASE_URL:?Define DATABASE_URL en .env}
       JWT_SECRET: ${JWT_SECRET:?Define JWT_SECRET en .env}
       COOKIE_SECURE: "false"
+      # Pon LOGIN_REQUIRED=true en .env para volver a exigir login en el panel del profesor.
+      LOGIN_REQUIRED: ${LOGIN_REQUIRED:-false}
     extra_hosts:
       - "host.docker.internal:host-gateway"
     ports:

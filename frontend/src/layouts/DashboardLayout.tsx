@@ -3,6 +3,7 @@ import { NavLink, Outlet, useNavigate } from 'react-router'
 import type { Role } from '../api/auth'
 import { homePathFor, useAuth } from '../auth/useAuth'
 import Logo from '../components/Logo'
+import ThemeToggle from '../components/ThemeToggle'
 import Button from '../components/ui/Button'
 
 interface NavItem {
@@ -37,7 +38,7 @@ export default function DashboardLayout() {
     <div className="flex min-h-screen">
       {/* Fondo oscuro en móvil cuando el menú está abierto */}
       {menuOpen && (
-        <div className="fixed inset-0 z-30 bg-text/40 lg:hidden" onClick={() => setMenuOpen(false)} aria-hidden />
+        <div className="fixed inset-0 z-30 bg-ink/50 lg:hidden" onClick={() => setMenuOpen(false)} aria-hidden />
       )}
 
       <aside
@@ -88,6 +89,7 @@ export default function DashboardLayout() {
           </button>
 
           <div className="ml-auto flex items-center gap-3">
+            <ThemeToggle />
             <div className="text-right">
               <p className="text-sm font-medium text-text">
                 {user.firstName} {user.lastName}

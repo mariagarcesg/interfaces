@@ -75,13 +75,13 @@ export const UNITS = [
   },
 ]
 
-// Tarjetas de la pila animada (GSAP). Por ahora solo color de fondo; `bg` acepta
-// también una imagen, p. ej. 'url(/images/python.jpg) center/cover'.
-export const STACK_CARDS: { name: string; paradigm: string; year: number; bg: string; light?: boolean }[] = [
-  { name: 'Python', paradigm: 'Multiparadigma', year: 1991, bg: '#fccf51', light: true },
-  { name: 'Haskell', paradigm: 'Funcional', year: 1990, bg: '#50d1fd', light: true },
-  { name: 'Java', paradigm: 'Orientado a objetos', year: 1995, bg: '#fca851', light: true },
-  { name: 'Prolog', paradigm: 'Lógico', year: 1972, bg: '#51fcc9', light: true },
-  { name: 'C', paradigm: 'Imperativo', year: 1972, bg: '#f7fbfc', light: true },
-  { name: 'Lisp', paradigm: 'Funcional', year: 1958, bg: '#08171c' },
+// Tarjetas de la pila animada (GSAP). `color` son clases de fondo y texto con los
+// colores de la paleta, así las tarjetas siguen a la paleta que aplica el profesor.
+export const STACK_CARDS: { name: string; paradigm: string; year: number; color: string }[] = [
+  { name: 'Python', paradigm: 'Multiparadigma', year: 1991, color: 'bg-highlight text-on-highlight' },
+  { name: 'Haskell', paradigm: 'Funcional', year: 1990, color: 'bg-secondary text-on-secondary' },
+  { name: 'Java', paradigm: 'Orientado a objetos', year: 1995, color: 'bg-primary text-on-primary' },
+  { name: 'Prolog', paradigm: 'Lógico', year: 1972, color: 'bg-accent text-on-accent' },
+  { name: 'C', paradigm: 'Imperativo', year: 1972, color: 'bg-surface text-text' },
+  { name: 'Lisp', paradigm: 'Funcional', year: 1958, color: 'bg-inverse text-on-inverse' },
 ]

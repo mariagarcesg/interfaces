@@ -1,8 +1,11 @@
 import { Link, Outlet, useLocation } from 'react-router'
+import { LOGIN_ENABLED } from '../auth/config'
 import { homePathFor, useAuth } from '../auth/useAuth'
 import { Icon } from '../components/icons'
 import { icons } from '../components/iconPaths'
-import Logo, { SUBJECT_NAME } from '../components/Logo'
+import Logo, { SUBJECT_NAME, TEACHER_NAME } from '../components/Logo'
+import SettingsMenu from '../components/SettingsMenu'
+import ThemeToggle from '../components/ThemeToggle'
 
 const YEAR = new Date().getFullYear()
 
@@ -38,6 +41,8 @@ export default function PublicLayout() {
           )}
 
           <div className="flex items-center gap-2 text-sm font-medium">
+            <ThemeToggle />
+            {(!LOGIN_ENABLED || user?.role === 'teacher') && <SettingsMenu />}
             {user ? (
               <Link
                 to={homePathFor(user.role)}
@@ -68,9 +73,14 @@ export default function PublicLayout() {
         <Outlet />
       </main>
 
-      <footer className="mt-auto rounded-t-[2.5rem] bg-text text-white/70">
+      <footer className="mt-auto rounded-t-[2.5rem] bg-ink text-white/70">
         <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-6 px-4 py-10 sm:flex-row">
-          <Logo light />
+          <div className="flex flex-col items-center gap-2 sm:items-start">
+            <Logo light />
+            <p className="text-sm">
+              Profesora: <span className="font-medium text-white">{TEACHER_NAME}</span>
+            </p>
+          </div>
           <p className="text-sm">
             © {YEAR} {SUBJECT_NAME}. Plataforma de la materia.
           </p>

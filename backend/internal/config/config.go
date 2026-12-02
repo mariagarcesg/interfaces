@@ -14,6 +14,8 @@ type Config struct {
 	JWTSecret    string
 	JWTTTL       time.Duration
 	CookieSecure bool
+	// LoginRequired en false (temporal) deja abiertas las rutas del profesor sin iniciar sesión.
+	LoginRequired bool
 }
 
 func Load() (*Config, error) {
@@ -21,11 +23,12 @@ func Load() (*Config, error) {
 	_ = godotenv.Load()
 
 	cfg := &Config{
-		Port:         getEnv("PORT", "8080"),
-		DatabaseURL:  os.Getenv("DATABASE_URL"),
-		JWTSecret:    os.Getenv("JWT_SECRET"),
-		JWTTTL:       24 * time.Hour,
-		CookieSecure: os.Getenv("COOKIE_SECURE") == "true",
+		Port:          getEnv("PORT", "8080"),
+		DatabaseURL:   os.Getenv("DATABASE_URL"),
+		JWTSecret:     os.Getenv("JWT_SECRET"),
+		JWTTTL:        24 * time.Hour,
+		CookieSecure:  os.Getenv("COOKIE_SECURE") == "true",
+		LoginRequired: os.Getenv("LOGIN_REQUIRED") == "true",
 	}
 
 	if cfg.DatabaseURL == "" {
