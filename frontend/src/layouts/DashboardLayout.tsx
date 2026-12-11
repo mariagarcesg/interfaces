@@ -3,6 +3,7 @@ import { NavLink, Outlet, useNavigate } from 'react-router'
 import type { Role } from '../api/auth'
 import { homePathFor, useAuth } from '../auth/useAuth'
 import Logo from '../components/Logo'
+import SettingsMenu from '../components/SettingsMenu'
 import ThemeToggle from '../components/ThemeToggle'
 import Button from '../components/ui/Button'
 
@@ -90,6 +91,7 @@ export default function DashboardLayout() {
 
           <div className="ml-auto flex items-center gap-3">
             <ThemeToggle />
+            {user.role === 'teacher' && <SettingsMenu />}
             <div className="text-right">
               <p className="text-sm font-medium text-text">
                 {user.firstName} {user.lastName}

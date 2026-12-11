@@ -24,6 +24,14 @@
           s.textContent = css
           document.head.appendChild(s)
         }
+        // Fuente aplicada desde Configuración → Fuentes (copia local).
+        var fontCss = localStorage.getItem('font-css')
+        if (fontCss) {
+          var fs = document.createElement('style')
+          fs.id = 'font-theme'
+          fs.textContent = fontCss
+          document.head.appendChild(fs)
+        }
       } catch (e) {}
     </script>
     <title>Lenguajes de Programación</title>

@@ -1,4 +1,4 @@
-import { Navigate, Outlet, Route, Routes } from 'react-router'
+import { Navigate, Route, Routes } from 'react-router'
 import DashboardLayout from '../layouts/DashboardLayout'
 import PublicLayout from '../layouts/PublicLayout'
 import HomePage from '../pages/home/HomePage'
@@ -9,7 +9,6 @@ import FontSettingsPage from '../pages/settings/FontSettingsPage'
 import NotFoundPage from '../pages/NotFoundPage'
 import StudentDashboard from '../pages/student/StudentDashboard'
 import TeacherDashboard from '../pages/teacher/TeacherDashboard'
-import { LOGIN_ENABLED } from '../auth/config'
 import { GuestOnly, RequireRole } from './guards'
 
 export default function AppRoutes() {
@@ -17,8 +16,8 @@ export default function AppRoutes() {
     <Routes>
       <Route element={<PublicLayout />}>
         <Route index element={<HomePage />} />
-        {/* Configuración del sitio: solo el profesor (abierta mientras el login esté desactivado) */}
-        <Route element={LOGIN_ENABLED ? <RequireRole role="teacher" /> : <Outlet />}>
+        {/* Configuración del sitio: solo el profesor */}
+        <Route element={<RequireRole role="teacher" />}>
           <Route path="configuracion">
             <Route index element={<Navigate to="colores" replace />} />
             <Route path="colores" element={<ColorSettingsPage />} />

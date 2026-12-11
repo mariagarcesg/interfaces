@@ -26,6 +26,9 @@ import { COLOR_ROLES, type ColorRole } from './palettes'
 // El formulario siempre empieza en blanco: sin nombre y con todos los colores en blanco.
 const BLANK_COLORS = Object.fromEntries(COLOR_ROLES.map(({ role }) => [role, '#ffffff'])) as PaletteColors
 
+// Paletas guardadas visibles por página.
+const SAVED_PER_PAGE = 4
+
 const roleLabel = Object.fromEntries(COLOR_ROLES.map(({ role, label }) => [role, label])) as Record<ColorRole, string>
 
 const errorMessage = (e: unknown, fallback: string) =>
@@ -51,6 +54,8 @@ export default function ColorSettingsPage() {
   const [previewId, setPreviewId] = useState<number | null>(null)
   // Paleta pendiente de confirmar su eliminación (abre el modal).
   const [toDelete, setToDelete] = useState<Palette | null>(null)
+  // Página de la lista de paletas guardadas (4 por página).
+  const [savedPage, setSavedPage] = useState(0)
   // Modo (claro/oscuro) de la vista previa: paletas y maqueta.
   const [previewMode, setPreviewMode] = useState<Mode>('light')
 
@@ -64,13 +69,17 @@ export default function ColorSettingsPage() {
   }, [])
 
   const active = saved.find((p) => p.isActive)
-  const previewPalette = previewId !== null ? saved.find((p) => p.id === previewId) : undefined
-  const previewColors = previewPalette?.colors ?? colors
-  const previewTitle = previewPalette?.name ?? (name.trim() || 'Paleta sin nombre')
   // Contraste de los colores del formulario, mostrado en cada input. Con el formulario
   // todo en blanco no se muestra: aparece cuando se empieza a elegir colores.
   const checks = checkPalette(colors)
   const started = COLOR_ROLES.some(({ role }) => colors[role].toLowerCase() !== BLANK_COLORS[role])
+  const previewPalette = previewId !== null ? saved.find((p) => p.id === previewId) : undefined
+  // Si no se ha elegido otra paleta para probar ni se ha tocado el formulario, la vista
+  // previa muestra la paleta actual del sitio (o la original si no hay ninguna aplicada).
+  const previewColors = previewPalette?.colors ?? (started ? colors : (active?.colors ?? colors))
+  const previewTitle =
+    previewPalette?.name ?? (started ? name.trim() || 'Paleta sin nombre' : (active?.name ?? 'Original'))
+  const previewStatus = previewPalette ? 'guardada' : started ? 'en edición' : active ? 'en uso' : 'original'
 
   // Tipo de daltonismo simulado en la vista previa.
   const [vision, setVision] = useState<VisionType>('normal')
@@ -80,6 +89,10 @@ export default function ColorSettingsPage() {
   const shownColors = simulatePalette(modeColors, vision)
   // Colores reales que tendría el sitio (incluye los derivados: superficie, texto de botones…).
   const mock = buildTheme(simulatePalette(previewColors, vision), previewMode)
+  // Paginación de las paletas guardadas (se ajusta si se borran elementos).
+  const totalPages = Math.max(1, Math.ceil(saved.length / SAVED_PER_PAGE))
+  const currentPage = Math.min(savedPage, totalPages - 1)
+  const pageItems = saved.slice(currentPage * SAVED_PER_PAGE, (currentPage + 1) * SAVED_PER_PAGE)
 
   const say = (message: string) => {
     setError('')
@@ -118,6 +131,7 @@ export default function ColorSettingsPage() {
       setName('')
       setColors(BLANK_COLORS)
       setPreviewId(palette.id)
+      setSavedPage(0) // la recién guardada queda al principio, en la primera página
     } catch (err) {
       fail(errorMessage(err, 'No se pudo guardar la paleta'))
     } finally {
@@ -207,7 +221,7 @@ export default function ColorSettingsPage() {
         )}
       </div>
 
-      <div className="mt-6 grid items-start gap-6 lg:grid-cols-3">
+      <div className="mt-6 grid items-stretch gap-6 lg:grid-cols-3">
         {/* Formulario */}
         <form onSubmit={handleSubmit} className="space-y-6 rounded-[2rem] bg-surface p-6 shadow-xl shadow-text/10 sm:p-8">
           {error && <Alert>{error}</Alert>}
@@ -262,12 +276,11 @@ export default function ColorSettingsPage() {
         </form>
 
         {/* Vista previa */}
-        <section className="rounded-[2rem] bg-surface p-6 shadow-xl shadow-text/10 sm:p-8">
+        <section className="flex flex-col rounded-[2rem] bg-surface p-6 shadow-xl shadow-text/10 sm:p-8">
           <h2 className="text-2xl text-text">Vista previa</h2>
           <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted">
             <span>
-              {previewTitle}
-              {previewPalette ? ' · guardada' : ' · en edición'}
+              {previewTitle} · {previewStatus}
             </span>
             {previewPalette && (
               <button
@@ -364,7 +377,7 @@ export default function ColorSettingsPage() {
               {vision !== 'normal' ? ` con ${visionInfo.label.toLowerCase()}` : ''}:
             </p>
           </div>
-          <div className="mt-2 rounded-2xl p-5" style={{ background: mock.background }}>
+          <div className="mt-2 flex flex-1 flex-col rounded-2xl p-5" style={{ background: mock.background }}>
             <p className="font-heading text-3xl" style={{ color: mock.text }}>
               Domina el{' '}
               <span
@@ -397,7 +410,7 @@ export default function ColorSettingsPage() {
         </section>
 
         {/* Paletas guardadas */}
-        <section className="rounded-[2rem] bg-surface p-6 shadow-xl shadow-text/10 sm:p-8">
+        <section className="flex flex-col rounded-[2rem] bg-surface p-6 shadow-xl shadow-text/10 sm:p-8">
           <h2 className="text-2xl text-text">Paletas guardadas</h2>
           {loading ? (
             <div className="mt-6 flex justify-center">
@@ -406,8 +419,8 @@ export default function ColorSettingsPage() {
           ) : saved.length === 0 ? (
             <p className="mt-3 text-sm text-muted">Todavía no has guardado ninguna paleta.</p>
           ) : (
-            <ul className="-mx-1 mt-4 max-h-[32rem] space-y-4 overflow-y-auto overscroll-contain p-1 pr-2">
-              {saved.map((p) => {
+            <ul className="-mx-1 mt-4 min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain p-1 pr-2">
+              {pageItems.map((p) => {
                 const selected = previewId === p.id
                 const blocked = checkPalette(p.colors).some((c) => c.critical && !c.ok)
                 // Clic en la paleta: se muestra en la vista previa (otro clic la quita).
@@ -472,6 +485,49 @@ export default function ColorSettingsPage() {
                 )
               })}
             </ul>
+          )}
+
+          {totalPages > 1 && (
+            <nav
+              aria-label="Paginación de paletas guardadas"
+              className="mt-4 flex items-center justify-between gap-2 border-t border-border pt-4"
+            >
+              <button
+                type="button"
+                onClick={() => setSavedPage(currentPage - 1)}
+                disabled={currentPage === 0}
+                aria-label="Página anterior"
+                className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-border text-text transition-colors hover:bg-background/20 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                <Icon d={icons.arrowLeft} className="h-4 w-4" />
+              </button>
+              <ol className="flex flex-wrap items-center justify-center gap-1">
+                {Array.from({ length: totalPages }, (_, i) => (
+                  <li key={i}>
+                    <button
+                      type="button"
+                      onClick={() => setSavedPage(i)}
+                      aria-current={i === currentPage ? 'page' : undefined}
+                      aria-label={`Página ${i + 1}`}
+                      className={`h-9 min-w-9 rounded-full px-2 text-sm font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
+                        i === currentPage ? 'bg-inverse text-on-inverse' : 'text-text hover:bg-background/20'
+                      }`}
+                    >
+                      {i + 1}
+                    </button>
+                  </li>
+                ))}
+              </ol>
+              <button
+                type="button"
+                onClick={() => setSavedPage(currentPage + 1)}
+                disabled={currentPage === totalPages - 1}
+                aria-label="Página siguiente"
+                className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-border text-text transition-colors hover:bg-background/20 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                <Icon d={icons.arrowRight} className="h-4 w-4" />
+              </button>
+            </nav>
           )}
         </section>
       </div>

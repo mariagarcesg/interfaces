@@ -1,5 +1,4 @@
 import { Link, Outlet, useLocation } from 'react-router'
-import { LOGIN_ENABLED } from '../auth/config'
 import { homePathFor, useAuth } from '../auth/useAuth'
 import { Icon } from '../components/icons'
 import { icons } from '../components/iconPaths'
@@ -42,7 +41,7 @@ export default function PublicLayout() {
 
           <div className="flex items-center gap-2 text-sm font-medium">
             <ThemeToggle />
-            {(!LOGIN_ENABLED || user?.role === 'teacher') && <SettingsMenu />}
+            {user?.role === 'teacher' && <SettingsMenu />}
             {user ? (
               <Link
                 to={homePathFor(user.role)}

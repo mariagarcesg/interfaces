@@ -1,8 +1,8 @@
 /*
-  Login desactivado para la configuración (temporal): el botón "Configuración" del
-  header se muestra a todos y sus páginas (colores, fuentes) se abren sin iniciar sesión.
+  Flag heredado del modo "login desactivado" (se dejó en false deliberadamente).
 
-  Para volver a exigir login de profesor: pon LOGIN_ENABLED en true aquí y
-  LOGIN_REQUIRED=true en el .env del proyecto (backend).
+  Ahora el botón "Configuración" del header solo se muestra al profesor con sesión
+  iniciada, y sus páginas (colores, fuentes) exigen rol teacher. Ponlo en true solo
+  si quieres volver a abrir la configuración a todos sin iniciar sesión.
 */
 export const LOGIN_ENABLED = false

@@ -8,6 +8,7 @@ import Input from '../../components/ui/Input'
 import NumberStepper from '../../components/ui/NumberStepper'
 import Select from '../../components/ui/Select'
 import FontEditDialog from './FontEditDialog'
+import { applyFont, loadAppliedFont, loadAppliedName } from '../../theme/fontTheme'
 import {
   DEFAULT_FAMILY,
   DEFAULT_SIZES,
@@ -55,6 +56,25 @@ export default function FontSettingsPage() {
   const savedToggleRef = useRef<HTMLButtonElement>(null)
   const savedBackRef = useRef<HTMLButtonElement>(null)
   const [savedPage, setSavedPage] = useState(0)
+  // Configuración aplicada a todo el sitio (solo en este navegador).
+  const [appliedName, setAppliedName] = useState<string | null>(loadAppliedName)
+  const [appliedFamily, setAppliedFamily] = useState<string | null>(loadAppliedFont)
+
+  const applyConfig = async (c: FontConfig) => {
+    // Fuente subida: asegura que su FontFace esté registrada antes de aplicarla.
+    if (!FONT_CATALOG.some((f) => f.family === c.family)) await loadCustomFonts()
+    applyFont(c)
+    setAppliedName(c.name)
+    setAppliedFamily(c.family)
+    showNotice(`Configuración "${c.name}" aplicada a todo el sitio.`)
+  }
+
+  const resetApplied = () => {
+    applyFont(null)
+    setAppliedName(null)
+    setAppliedFamily(null)
+    showNotice('Se restableció la fuente original del sitio.')
+  }
 
   // Carga las fuentes del catálogo (Google Fonts) y las subidas anteriormente.
   useEffect(() => {
@@ -171,7 +191,14 @@ export default function FontSettingsPage() {
       storeFontConfigs(next)
       if (previewName === toDelete.name) setPreviewName(null)
       setError('')
-      showNotice(`Configuración "${toDelete.name}" eliminada.`)
+      if (toDelete.name === appliedName) {
+        applyFont(null)
+        setAppliedName(null)
+        setAppliedFamily(null)
+        showNotice(`Configuración "${toDelete.name}" eliminada. El sitio volvió a la fuente original.`)
+      } else {
+        showNotice(`Configuración "${toDelete.name}" eliminada.`)
+      }
     }
     setToDelete(null)
   }
@@ -204,10 +231,21 @@ export default function FontSettingsPage() {
     // Se quita de la lista aunque falle el borrado permanente: ya no está registrada.
     setCustomFonts((list) => list.filter((f) => f.family !== font.family))
     if (family === font.family) setFamily(DEFAULT_FAMILY)
+    // Si la fuente era la aplicada al sitio, se vuelve a la original.
+    const wasApplied = appliedFamily === font.family
+    if (wasApplied) {
+      applyFont(null)
+      setAppliedName(null)
+      setAppliedFamily(null)
+    }
     try {
       await deleteCustomFont(font.family)
       setError('')
-      showNotice(`Fuente "${font.family}" eliminada.`)
+      showNotice(
+        wasApplied
+          ? `Fuente "${font.family}" eliminada. El sitio volvió a la fuente original.`
+          : `Fuente "${font.family}" eliminada.`,
+      )
     } catch {
       setError(`La fuente "${font.family}" se quitó, pero no se pudo borrar del navegador.`)
     }
@@ -231,13 +269,13 @@ export default function FontSettingsPage() {
     <div className="mx-auto max-w-7xl px-4 py-12 sm:py-16">
       {/* Título solo para lectores de pantalla: visualmente las tarjetas empiezan arriba */}
       <h1 className="sr-only">Configuración de fuentes</h1>
-      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
+      <div className="grid items-stretch gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
         {/* Columna izquierda: formulario y, encima de él, la tarjeta de configuraciones guardadas */}
         <div className="relative min-w-0">
         <form
           onSubmit={handleSubmit}
           inert={showSaved}
-          className="space-y-5 rounded-[2rem] bg-surface p-6 shadow-xl shadow-text/10 sm:p-8"
+          className={`space-y-5 rounded-[2rem] bg-surface p-6 shadow-xl shadow-text/10 sm:p-8 ${showSaved ? 'hidden' : ''}`}
         >
           <h2 className="text-2xl text-text">Configuración</h2>
 
@@ -381,14 +419,28 @@ export default function FontSettingsPage() {
               closeSaved()
             }
           }}
-          className="absolute animate-fade-in inset-0 flex flex-col rounded-[2rem] bg-surface p-6 shadow-xl shadow-text/10 sm:p-8"
+          className="flex animate-fade-in flex-col rounded-[2rem] bg-surface p-6 shadow-xl shadow-text/10 sm:p-8"
         >
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <h2 className="text-2xl text-text">Fuentes guardadas</h2>
-            <Button ref={savedBackRef} type="button" variant="outline" className={`px-4 py-2 ${PILL_TEXT}`} onClick={closeSaved}>
-              <span aria-hidden className="text-base leading-none">+</span>
-              Crear nueva
-            </Button>
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div className="min-w-0">
+              <h2 className="text-2xl text-text">Fuentes guardadas</h2>
+              {appliedFamily && (
+                <p className="mt-1 text-xs text-muted">
+                  En uso en todo el sitio: <span className="font-medium text-text">{appliedName ?? appliedFamily}</span>
+                </p>
+              )}
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              {appliedFamily && (
+                <Button type="button" variant="ghost" className={`px-4 py-2 ${PILL_TEXT}`} onClick={resetApplied}>
+                  Restablecer fuente original
+                </Button>
+              )}
+              <Button ref={savedBackRef} type="button" variant="outline" className={`px-4 py-2 ${PILL_TEXT}`} onClick={closeSaved}>
+                <span aria-hidden className="text-base leading-none">+</span>
+                Crear nueva
+              </Button>
+            </div>
           </div>
           {notice && (
             <p
@@ -403,7 +455,7 @@ export default function FontSettingsPage() {
           {saved.length === 0 ? (
             <p className="mt-3 text-sm text-muted">Todavía no has guardado ninguna configuración de fuentes.</p>
           ) : (
-            <ul className="-mx-1 mt-4 min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain p-1 pr-2">
+            <ul className="-mx-1 mt-4 max-h-[60vh] space-y-4 overflow-y-auto overscroll-contain p-1 pr-2">
               {pageItems.map((c) => {
                 const selected = previewName === c.name
                 const toggle = () => setPreviewName(selected ? null : c.name)
@@ -415,16 +467,29 @@ export default function FontSettingsPage() {
                       selected ? 'border-text ring-2 ring-text' : 'border-border hover:border-text/40'
                     }`}
                   >
-                    <div className="mb-2 flex items-center justify-between gap-3">
-                      <span className="flex min-w-0 items-center gap-2">
+                    <div className="mb-2 flex flex-col gap-2">
+                      <span className="flex min-w-0 flex-wrap items-center gap-2">
                         <span className="truncate text-sm font-semibold text-text">{c.name}</span>
+                        {appliedName === c.name && (
+                          <span className="shrink-0 rounded-full bg-primary px-2 py-0.5 text-[10px] font-medium text-on-primary">
+                            En uso
+                          </span>
+                        )}
                         {selected && (
                           <span className="shrink-0 rounded-full bg-inverse px-2 py-0.5 text-[10px] font-medium text-on-inverse">
                             En vista previa
                           </span>
                         )}
                       </span>
-                      <div className="flex shrink-0 gap-2" onClick={(e) => e.stopPropagation()}>
+                      <div className="flex flex-wrap gap-2" onClick={(e) => e.stopPropagation()}>
+                        <Button
+                          type="button"
+                          className="px-3 py-1.5 text-xs"
+                          onClick={() => applyConfig(c)}
+                          disabled={appliedName === c.name}
+                        >
+                          Aplicar
+                        </Button>
                         <Button type="button" variant="outline" className="px-3 py-1.5 text-xs" onClick={() => loadConfig(c)}>
                           Editar
                         </Button>
@@ -501,13 +566,13 @@ export default function FontSettingsPage() {
         </div>
 
         {/* Columna derecha: vista previa */}
-        <div className="min-w-0 space-y-6">
-        <section className="min-w-0 rounded-[2rem] bg-surface p-6 shadow-xl shadow-text/10 sm:p-8">
+        <div className="flex min-w-0 flex-col space-y-6">
+        <section className="flex min-w-0 flex-1 flex-col rounded-[2rem] bg-surface p-6 shadow-xl shadow-text/10 sm:p-8">
           <h2 className="text-2xl text-text">Vista previa</h2>
           {/* Mini maqueta con la fuente y la paleta actual del sitio */}
           {/* El texto se parte en varias líneas si no cabe, así nunca se sale de la tarjeta */}
           <div
-            className="mt-5 min-h-56 overflow-hidden rounded-2xl bg-background p-6 [overflow-wrap:anywhere] sm:p-8"
+            className="mt-5 flex min-h-56 flex-1 flex-col items-center justify-center overflow-hidden rounded-2xl bg-background p-6 text-center [overflow-wrap:anywhere] sm:p-8"
             style={{ fontFamily: fontStack(previewFamily) }}
           >
             <p className="leading-tight text-primary" style={{ fontSize: previewSizes.title }}>
