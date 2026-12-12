@@ -7,6 +7,7 @@ import ConfirmDialog from '../../components/ui/ConfirmDialog'
 import Input from '../../components/ui/Input'
 import NumberStepper from '../../components/ui/NumberStepper'
 import Select from '../../components/ui/Select'
+import SuccessDialog from '../../components/ui/SuccessDialog'
 import FontEditDialog from './FontEditDialog'
 import { applyFont, loadAppliedFont, loadAppliedName } from '../../theme/fontTheme'
 import {
@@ -49,6 +50,8 @@ export default function FontSettingsPage() {
   // Configuración mostrada en la vista previa: null = la que se está editando.
   const [previewName, setPreviewName] = useState<string | null>(null)
   const [toDelete, setToDelete] = useState<FontConfig | null>(null)
+  // Elemento recién eliminado (configuración o fuente): abre el modal de éxito.
+  const [deleted, setDeleted] = useState<{ kind: 'config' | 'font'; name: string; restored: boolean } | null>(null)
   const fileRef = useRef<HTMLInputElement>(null)
   // Tarjeta de configuraciones guardadas superpuesta sobre el formulario.
   // Es la vista por defecto: se muestra al entrar y después de guardar.
@@ -191,14 +194,14 @@ export default function FontSettingsPage() {
       storeFontConfigs(next)
       if (previewName === toDelete.name) setPreviewName(null)
       setError('')
-      if (toDelete.name === appliedName) {
+      setNotice('')
+      const wasApplied = toDelete.name === appliedName
+      if (wasApplied) {
         applyFont(null)
         setAppliedName(null)
         setAppliedFamily(null)
-        showNotice(`Configuración "${toDelete.name}" eliminada. El sitio volvió a la fuente original.`)
-      } else {
-        showNotice(`Configuración "${toDelete.name}" eliminada.`)
       }
+      setDeleted({ kind: 'config', name: toDelete.name, restored: wasApplied })
     }
     setToDelete(null)
   }
@@ -241,11 +244,8 @@ export default function FontSettingsPage() {
     try {
       await deleteCustomFont(font.family)
       setError('')
-      showNotice(
-        wasApplied
-          ? `Fuente "${font.family}" eliminada. El sitio volvió a la fuente original.`
-          : `Fuente "${font.family}" eliminada.`,
-      )
+      setNotice('')
+      setDeleted({ kind: 'font', name: font.family, restored: wasApplied })
     } catch {
       setError(`La fuente "${font.family}" se quitó, pero no se pudo borrar del navegador.`)
     }
@@ -627,6 +627,19 @@ export default function FontSettingsPage() {
         Se eliminará la configuración <strong className="text-text">"{toDelete?.name}"</strong>. Esta acción no se puede
         deshacer.
       </ConfirmDialog>
+
+      <SuccessDialog open={deleted !== null} onClose={() => setDeleted(null)}>
+        {deleted?.kind === 'font' ? (
+          <>
+            La fuente <strong className="text-text">"{deleted.name}"</strong> se eliminó correctamente.
+          </>
+        ) : (
+          <>
+            La configuración <strong className="text-text">"{deleted?.name}"</strong> se eliminó correctamente.
+          </>
+        )}
+        {deleted?.restored && ' El sitio volvió a la fuente original.'}
+      </SuccessDialog>
     </div>
   )
 }

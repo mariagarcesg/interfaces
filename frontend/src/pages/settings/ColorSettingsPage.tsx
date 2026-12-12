@@ -6,6 +6,7 @@ import { Icon } from '../../components/icons'
 import Alert from '../../components/ui/Alert'
 import Button from '../../components/ui/Button'
 import ConfirmDialog from '../../components/ui/ConfirmDialog'
+import SuccessDialog from '../../components/ui/SuccessDialog'
 import Input from '../../components/ui/Input'
 import Spinner from '../../components/ui/Spinner'
 import {
@@ -21,7 +22,7 @@ import SectionBadge from '../home/SectionBadge'
 import PaletteStrip from './PaletteStrip'
 import { VISION_TYPES, simulatePalette, type VisionType } from './colorBlindness'
 import { localStore, openStore, serverStore, type StoreMode } from './paletteStore'
-import { COLOR_ROLES, type ColorRole } from './palettes'
+import { COLOR_ROLES, DEFAULT_COLORS, type ColorRole } from './palettes'
 
 // El formulario siempre empieza en blanco: sin nombre y con todos los colores en blanco.
 const BLANK_COLORS = Object.fromEntries(COLOR_ROLES.map(({ role }) => [role, '#ffffff'])) as PaletteColors
@@ -33,6 +34,9 @@ const roleLabel = Object.fromEntries(COLOR_ROLES.map(({ role, label }) => [role,
 
 const errorMessage = (e: unknown, fallback: string) =>
   e instanceof ApiError ? e.message : e instanceof Error && e.message ? e.message : fallback
+
+// Identificador ficticio de la paleta original (no vive en el servidor).
+const ORIGINAL_ID = -1
 
 /*
   Paletas de la materia (solo profesor). Se guardan en el backend; la paleta "en uso"
@@ -54,6 +58,8 @@ export default function ColorSettingsPage() {
   const [previewId, setPreviewId] = useState<number | null>(null)
   // Paleta pendiente de confirmar su eliminación (abre el modal).
   const [toDelete, setToDelete] = useState<Palette | null>(null)
+  // Paleta recién eliminada: abre el modal de éxito.
+  const [deleted, setDeleted] = useState<Palette | null>(null)
   // Página de la lista de paletas guardadas (4 por página).
   const [savedPage, setSavedPage] = useState(0)
   // Modo (claro/oscuro) de la vista previa: paletas y maqueta.
@@ -69,17 +75,41 @@ export default function ColorSettingsPage() {
   }, [])
 
   const active = saved.find((p) => p.isActive)
+  // La paleta original se muestra siempre en la lista; está "en uso" cuando no hay otra activa.
+  const originalPalette: Palette = {
+    id: ORIGINAL_ID,
+    name: 'Original',
+    colors: DEFAULT_COLORS,
+    isActive: !active,
+    createdAt: '',
+    updatedAt: '',
+  }
   // Contraste de los colores del formulario, mostrado en cada input. Con el formulario
   // todo en blanco no se muestra: aparece cuando se empieza a elegir colores.
   const checks = checkPalette(colors)
   const started = COLOR_ROLES.some(({ role }) => colors[role].toLowerCase() !== BLANK_COLORS[role])
-  const previewPalette = previewId !== null ? saved.find((p) => p.id === previewId) : undefined
+  const previewPalette =
+    previewId === ORIGINAL_ID
+      ? originalPalette
+      : previewId !== null
+        ? saved.find((p) => p.id === previewId)
+        : undefined
   // Si no se ha elegido otra paleta para probar ni se ha tocado el formulario, la vista
   // previa muestra la paleta actual del sitio (o la original si no hay ninguna aplicada).
   const previewColors = previewPalette?.colors ?? (started ? colors : (active?.colors ?? colors))
   const previewTitle =
     previewPalette?.name ?? (started ? name.trim() || 'Paleta sin nombre' : (active?.name ?? 'Original'))
-  const previewStatus = previewPalette ? 'guardada' : started ? 'en edición' : active ? 'en uso' : 'original'
+  const previewStatus = previewPalette
+    ? previewPalette.id === ORIGINAL_ID
+      ? 'original'
+      : 'guardada'
+    : started
+      ? 'en edición'
+      : active
+        ? 'en uso'
+        : 'original'
+  const originalSelected = previewId === ORIGINAL_ID
+  const toggleOriginal = () => setPreviewId(originalSelected ? null : ORIGINAL_ID)
 
   // Tipo de daltonismo simulado en la vista previa.
   const [vision, setVision] = useState<VisionType>('normal')
@@ -197,7 +227,9 @@ export default function ColorSettingsPage() {
       setSaved((list) => list.filter((s) => s.id !== p.id))
       if (previewId === p.id) setPreviewId(null)
       if (p.isActive) applyPalette(null)
-      say(`Paleta "${p.name}" eliminada.${p.isActive ? ' El sitio volvió a la paleta original.' : ''}`)
+      setError('')
+      setNotice('')
+      setDeleted(p)
     } catch (err) {
       fail(errorMessage(err, 'No se pudo eliminar la paleta'))
     } finally {
@@ -416,11 +448,59 @@ export default function ColorSettingsPage() {
             <div className="mt-6 flex justify-center">
               <Spinner />
             </div>
-          ) : saved.length === 0 ? (
-            <p className="mt-3 text-sm text-muted">Todavía no has guardado ninguna paleta.</p>
           ) : (
-            <ul className="-mx-1 mt-4 min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain p-1 pr-2">
-              {pageItems.map((p) => {
+            <>
+              <ul className="-mx-1 mt-4 min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain p-1 pr-2">
+                {/* Paleta original del sitio: siempre disponible; no se edita ni se elimina. */}
+                <li
+                  onClick={toggleOriginal}
+                  className={`cursor-pointer rounded-xl border p-3 transition-colors ${
+                    originalSelected ? 'border-text ring-2 ring-text' : 'border-border hover:border-text/40'
+                  }`}
+                >
+                  <div className="mb-2 flex flex-wrap items-center gap-2">
+                    <span className="truncate text-sm font-semibold text-text">Original</span>
+                    <span className="shrink-0 rounded-full border border-border px-2 py-0.5 text-[10px] font-medium text-muted">
+                      Del sitio
+                    </span>
+                    {originalPalette.isActive && (
+                      <span className="shrink-0 rounded-full bg-primary px-2 py-0.5 text-[10px] font-medium text-on-primary">
+                        En uso
+                      </span>
+                    )}
+                    {originalSelected && (
+                      <span className="shrink-0 rounded-full bg-inverse px-2 py-0.5 text-[10px] font-medium text-on-inverse">
+                        En vista previa
+                      </span>
+                    )}
+                  </div>
+                  <button
+                    type="button"
+                    aria-pressed={originalSelected}
+                    aria-label="Ver la paleta original en la vista previa"
+                    onClick={(e) => {
+                      e.stopPropagation()
+                      toggleOriginal()
+                    }}
+                    className="block w-full rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                  >
+                    <PaletteStrip colors={DEFAULT_COLORS} size="sm" />
+                  </button>
+                  {!originalPalette.isActive && (
+                    <div className="mt-3 flex flex-wrap gap-2" onClick={(e) => e.stopPropagation()}>
+                      <Button
+                        type="button"
+                        className="px-3 py-1.5 text-xs"
+                        onClick={resetSite}
+                        disabled={busy}
+                      >
+                        {mode === 'server' ? 'Aplicar al sitio' : 'Aplicar'}
+                      </Button>
+                    </div>
+                  )}
+                </li>
+
+                {pageItems.map((p) => {
                 const selected = previewId === p.id
                 const blocked = checkPalette(p.colors).some((c) => c.critical && !c.ok)
                 // Clic en la paleta: se muestra en la vista previa (otro clic la quita).
@@ -485,6 +565,10 @@ export default function ColorSettingsPage() {
                 )
               })}
             </ul>
+              {saved.length === 0 && (
+                <p className="mt-3 text-xs text-muted">Aún no has guardado paletas propias.</p>
+              )}
+            </>
           )}
 
           {totalPages > 1 && (
@@ -543,6 +627,11 @@ export default function ColorSettingsPage() {
         {toDelete?.isActive && ' Es la paleta en uso: el sitio volverá a la paleta original.'} Esta acción no se puede
         deshacer.
       </ConfirmDialog>
+
+      <SuccessDialog open={deleted !== null} onClose={() => setDeleted(null)}>
+        La paleta <strong className="text-text">"{deleted?.name}"</strong> se eliminó correctamente.
+        {deleted?.isActive && ' El sitio volvió a la paleta original.'}
+      </SuccessDialog>
     </div>
   )
 }
